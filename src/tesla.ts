@@ -135,7 +135,7 @@ export class FlatwhiteTeslaCard extends HTMLElement {
   /** A command the car hasn't confirmed yet: which action, the watched entity and its state when sent. */
   private pending?: { id: string; entity: string; state?: string; timer: ReturnType<typeof setTimeout> };
 
-  static get observedAttributes() { return ['appearance']; }
+  static get observedAttributes() { return ['appearance', 'effects']; }
   attributeChangedCallback() { this.applyAppearance(); }
 
   setConfig(config: TeslaConfig) {
@@ -196,7 +196,7 @@ export class FlatwhiteTeslaCard extends HTMLElement {
       const key=this.vehicleKey(v);let child=this.vehicleCards.get(key),tab=this.vehicleTabs.get(key);
       if(!child){child=new FlatwhiteTeslaCard();child.setAttribute('role','tabpanel');child.style.setProperty('--car-selector-space','56px');child.id=`car-panel-${this.vehicleSequence++}`;this.vehicleCards.set(key,child);panels.append(child);}
       child.setConfig({...v,vehicles:undefined,chargerContext:this.config.chargerContext});if(this.data)child.hass=this.data;
-      if(child.getAttribute('appearance')!==(this.getAttribute('appearance')||'light'))child.setAttribute('appearance',this.getAttribute('appearance')||'light');
+      if(child.getAttribute('appearance')!==(this.getAttribute('appearance')||'light'))child.setAttribute('appearance',this.getAttribute('appearance')||'light');child.setAttribute('effects',this.getAttribute('effects')||'full');
       if(!tab){tab=el('button','car-tab');tab.type='button';tab.setAttribute('role','tab');tab.id=`car-tab-${child.id}`;tab.addEventListener('click',()=>this.selectVehicle(key));tab.addEventListener('keydown',e=>{if(!['ArrowLeft','ArrowRight','Home','End'].includes(e.key))return;e.preventDefault();const all=[...this.vehicleCards.keys()];const next=e.key==='Home'?all[0]:e.key==='End'?all.at(-1)!:all[(all.indexOf(key)+(e.key==='ArrowRight'?1:-1)+all.length)%all.length];this.selectVehicle(next);this.vehicleTabs.get(next)?.focus({preventScroll:true});});this.vehicleTabs.set(key,tab);tabs.append(tab);}
       setText(tab,v.name||v.prefix||`Car ${i+1}`);tab.title=tab.textContent||'';tab.setAttribute('aria-controls',child.id);child.setAttribute('aria-labelledby',tab.id);
     });
@@ -258,7 +258,7 @@ export class FlatwhiteTeslaCard extends HTMLElement {
   }
 
   private applyAppearance() {
-    for(const child of this.vehicleCards.values())if(child.getAttribute('appearance')!==(this.getAttribute('appearance')||'light'))child.setAttribute('appearance',this.getAttribute('appearance')||'light');
+    for(const child of this.vehicleCards.values()){child.setAttribute('appearance',this.getAttribute('appearance')||'light');child.setAttribute('effects',this.getAttribute('effects')||'full');}
     const card = this.nodes.card;
     if (!card) return;
     const dark = this.getAttribute('appearance') === 'dark';
@@ -476,7 +476,7 @@ export class FlatwhiteTeslaCard extends HTMLElement {
   }
 
   private update() {
-    if(this.fleet){for(const child of this.vehicleCards.values()){if(child.getAttribute('appearance')!==(this.getAttribute('appearance')||'light'))child.setAttribute('appearance',this.getAttribute('appearance')||'light');if(this.data)child.hass=this.data;}return;}
+    if(this.fleet){for(const child of this.vehicleCards.values()){if(child.getAttribute('appearance')!==(this.getAttribute('appearance')||'light'))child.setAttribute('appearance',this.getAttribute('appearance')||'light');child.setAttribute('effects',this.getAttribute('effects')||'full');if(this.data)child.hass=this.data;}return;}
     if (!this.nodes.card || !this.data) return;
     const n = this.nodes;
     const stellantis = this.make === 'stellantis';

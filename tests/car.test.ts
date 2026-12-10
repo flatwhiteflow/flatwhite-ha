@@ -347,6 +347,14 @@ describe('Choosing a car by Home Assistant device', () => {
     expect(root.querySelector('h2')?.textContent).toBe('e-208');
   });
 
+  test('reduced effects reach every car in the switcher', () => {
+    const { hass } = twoCars();
+    const card = document.createElement('flatwhite-tesla-card') as any;
+    card.setConfig(discover(hass).tesla!); document.body.append(card); card.hass = hass;
+    card.setAttribute('effects', 'reduced');
+    expect([...card.shadowRoot.querySelectorAll('flatwhite-tesla-card')].every((c: any) => c.getAttribute('effects') === 'reduced')).toBe(true);
+  });
+
 });
 
 

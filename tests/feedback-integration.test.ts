@@ -221,3 +221,41 @@ describe('lights grouping through Home Customise', () => {
     expect(sessionStorage.length).toBe(0);
   });
 });
+
+describe('effects: reduced (#10)', () => {
+  test('forwards reduced effects to the home card and its appliance cards, with no moving light or lens', async () => {
+    const { card, root } = fixture({ effects: 'reduced' });
+    await settle();
+    expect(card.getAttribute('effects')).toBe('reduced');
+    expect(camera(root).getAttribute('effects')).toBe('reduced');
+    expect(leaves(camera(root)).map(c => c.getAttribute('effects'))).toEqual(['reduced', 'reduced']);
+    expect(card.lighting).toBeUndefined();
+    expect(card.lenses).toHaveLength(0);
+    expect(root.querySelector('style')!.textContent).toContain(':host([effects="reduced"])');
+    expect(camera(root).shadowRoot.querySelector('style')!.textContent).toContain(':host([effects="reduced"])');
+  });
+
+  test('the full glass is the default', async () => {
+    const { card, root } = fixture();
+    await settle();
+    expect(card.getAttribute('effects')).toBe('full');
+    expect(camera(root).getAttribute('effects')).toBe('full');
+    expect(card.lighting).toBeDefined();
+  });
+
+  test('switching a built card to reduced effects drops the moving light', async () => {
+    const { card, hass } = fixture();
+    await settle();
+    expect(card.lighting).toBeDefined();
+    card.setConfig({ effects: 'reduced' }); card.hass = hass;
+    await settle();
+    expect(card.getAttribute('effects')).toBe('reduced');
+    expect(card.lighting).toBeUndefined();
+    expect(card.lenses).toHaveLength(0);
+  });
+
+  test('an unknown effects value is rejected rather than silently ignored', () => {
+    const card = document.createElement('flatwhite-home-card') as any;
+    expect(() => card.setConfig({ effects: 'lite' })).toThrow('effects must be "reduced" when set');
+  });
+});
