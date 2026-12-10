@@ -510,9 +510,9 @@ main > :has(+ .dock) { margin-bottom: 30px; }
   .rail, .dock, .media-card, .rooms-card, .light-tile, .glance, .empty-room, .weather-compact, .activity { -webkit-backdrop-filter: none; backdrop-filter: none; }
 }
 
-/* Reduced effects (`effects: reduced`): the matte shell material of glass.css — no backdrop blur
- * anywhere (dock, customise bars included), and flat panels: one inset rim instead of the layered
- * outset shadows that a weak GPU re-rasters on every frame. */
+/* Reduced effects (`effects: reduced`): the matte shell material of glass.css: no backdrop blur
+ * anywhere (dock, customise bars included), and flat panels with one inset rim instead of the
+ * layered outset shadows that a weak GPU re-rasters on every frame. */
 :host([effects="reduced"]) * { -webkit-backdrop-filter: none; backdrop-filter: none; }
 :host([effects="reduced"]) .rail, :host([effects="reduced"]) .dock, :host([effects="reduced"]) .media-card, :host([effects="reduced"]) .rooms-card, :host([effects="reduced"]) .light-tile, :host([effects="reduced"]) .glance, :host([effects="reduced"]) .empty-room, :host([effects="reduced"]) .weather-compact, :host([effects="reduced"]) .activity { box-shadow: inset 0 0 0 1px var(--rim-low); }
 :host([effects="reduced"]) .dock > .dock-pill { box-shadow: inset 0 0 0 1px var(--rim-low); }

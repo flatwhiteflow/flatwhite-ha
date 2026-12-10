@@ -279,7 +279,7 @@ photos: /local/flatwhite-home/photos
 
 ### Reduced effects
 
-Backdrop blur, the lens and the soft shadows are re-rasterised on every scroll frame, which makes some tablets — weak GPUs, the Android Companion app — scroll like a slideshow. For those, set `effects: reduced`:
+Backdrop blur, the lens and the soft shadows are re-rasterised on every scroll frame, which makes some tablets (weak GPUs, the Android Companion app) scroll like a slideshow. For those, set `effects: reduced`:
 
 ```yaml
 type: custom:flatwhite-home-card
