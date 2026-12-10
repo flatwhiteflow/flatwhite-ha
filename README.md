@@ -211,6 +211,7 @@ exclude:                        # entities or areas to leave out of what it find
   - light.christmas_tree
   - garage
 # discover: false               # turn finding things off and use only what's written here
+# effects: reduced              # matte panels: no backdrop blur, lens, moving light or soft shadows, for weak-GPU tablets
 name: Alex                      # greeting; defaults to your HA user's first name
 weather: weather.forecast_home
 coffee:
@@ -275,6 +276,17 @@ tv_screen: { left: 0.8, top: 1.7, width: 98.3, height: 90.2 }   # % of tv.webp
 photos: /local/flatwhite-home/photos
 ```
 
+
+### Reduced effects
+
+Backdrop blur, the lens and the soft shadows are re-rasterised on every scroll frame, which makes some tablets — weak GPUs, the Android Companion app — scroll like a slideshow. For those, set `effects: reduced`:
+
+```yaml
+type: custom:flatwhite-home-card
+effects: reduced
+```
+
+Panels turn matte: no backdrop blur or lens, flat edges instead of the layered shadows, no moving light and no entrance blur, on the overview and inside every appliance card. Readings and controls are unchanged. Leave it out for the full glass.
 
 ### Choosing a car
 
