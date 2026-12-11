@@ -186,6 +186,39 @@ describe('Electricity source DOM', () => {
     expect(arrow('solar', 'end')).toBe('url(#energy-arrow)');
     expect(arrow('battery', 'start')).toBe('url(#energy-arrow)');
   });
+  test('labels each solar line with its own share when solar also charges the battery', async () => {
+    const {hass} = fixture();
+    hass.states['sensor.grid_power'].state = '200';
+    hass.states['sensor.sun'].state = '1';
+    hass.states['sensor.pack'].state = '-400';
+    const card = document.createElement('flatwhite-energy-card') as any;
+    const cfg = config();
+    card.setConfig({...cfg, flow: {...cfg.flow, battery_charge_source: 'solar'}});
+    document.body.append(card); card.hass = hass; await settle();
+    const root = card.shadowRoot as ShadowRoot;
+    const label = (key: string) => {
+      const node = root.querySelector<HTMLElement>(`.flow-share.${key}`);
+      return node && !node.hidden ? node.textContent : undefined;
+    };
+    expect(root.querySelector('.flow-solar .flow-value')?.textContent).toBe('1 kW');
+    expect(label('solar')).toBe('600 W');
+    expect(label('solarBattery')).toBe('400 W');
+    expect(root.querySelector('.flow-share.solar')?.getAttribute('aria-label')).toBe('Solar to home 600 W');
+    // Grid 200 W + solar to home 600 W.
+    expect(root.querySelector('.flow-home .flow-value')?.textContent).toBe('800 W');
+
+    // All solar goes into the battery: nothing is left for the home line.
+    hass.states['sensor.pack'].state = '-1000';
+    card.hass = {...hass}; await settle();
+    expect(label('solar')).toBeUndefined();
+    expect(label('solarBattery')).toBe('1 kW');
+
+    // Without a split, the Solar node already states what reaches the home.
+    hass.states['sensor.pack'].state = '0';
+    card.hass = {...hass}; await settle();
+    expect(label('solar')).toBeUndefined();
+    expect(label('solarBattery')).toBeUndefined();
+  });
   test('shows history without a live diagram and uses friendly names only for unnamed devices', async () => {
     const {hass} = fixture();
     hass.states['sensor.ev_energy'] = {state:'1', attributes:{friendly_name:'Garage charger'}};
