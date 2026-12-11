@@ -305,6 +305,21 @@ async function energyScenario(name, options) {
   assert.equal(await direct.getAttribute('marker-end'), 'url(#energy-arrow)');
   assert.equal(await battery.getAttribute('marker-start'), 'url(#energy-arrow)');
 
+  await page.evaluate(() => {
+    harness.patch('sensor.grid_power', '200');
+    harness.patch('sensor.solar_power', '1');
+    harness.patch('sensor.battery_power', '-400');
+  });
+  await text(energy.locator('.flow-share.solar'), '600 W');
+  await text(energy.locator('.flow-share.solarBattery'), '400 W');
+  await text(energy.locator('.flow-home .flow-value'), '800 W');
+  await screenshot(energy, `${name}-energy-solar-split`);
+  await page.evaluate(() => {
+    harness.patch('sensor.grid_power', '400');
+    harness.patch('sensor.solar_power', '0.036');
+    harness.patch('sensor.battery_power', '-60');
+  });
+
   await configure(page, {energy:{flow:{...flow, battery_charge_source:'auto'}}});
   assert.equal(await direct.getAttribute('hidden'), '');
   await page.evaluate(() => harness.patch('sensor.grid_power', '0'));

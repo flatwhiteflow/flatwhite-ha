@@ -6,6 +6,7 @@ export class EnergyFlow {
   readonly element = el('section', 'energy-flow');
   private nodes: Record<string, HTMLElement> = {};
   private paths: Record<string, SVGPathElement> = {};
+  private shares: Record<string, HTMLElement> = {};
   private config: FlowInput = {};
   private hass?: Hass;
   private from = 0;
@@ -37,6 +38,10 @@ export class EnergyFlow {
       node.addEventListener('click', () => { const f = this.config.flow; const id = key === 'grid' ? this.config.power : key === 'solar' ? f?.solar : key === 'battery' ? f?.battery : key === 'charger' ? f?.charger : undefined; if (id) moreInfo(node, id); });
       map.append(node); this.nodes[key] = node;
     }
+    for (const key of ['solar', 'solarBattery']) {
+      const share = el('span', `flow-share ${key}`); share.hidden = true; share.setAttribute('role', 'img');
+      map.append(share); this.shares[key] = share;
+    }
     this.nodes.period = el('p', 'flow-period');
     this.nodes.totals = el('dl', 'flow-totals');
     this.nodes.note = el('p', 'flow-note');
@@ -60,6 +65,9 @@ export class EnergyFlow {
     const solarToBattery = routeSolar && live.solar !== undefined && live.solar > 10 &&
       live.battery !== undefined && live.battery < -10 ? Math.min(live.solar, -live.battery) : 0;
     this.renderPath('solarBattery', solarToBattery, solarToBattery > 0);
+    // The Solar node shows total generation. Once it splits, each line needs its own share.
+    this.renderShare('solarBattery', 'Solar to battery', solarToBattery);
+    this.renderShare('solar', 'Solar to home', solarToBattery > 0 ? live.solar! - solarToBattery : 0);
     let anyLive = false;
     setText(this.nodes.status, hass.connection?.connected === false ? 'Offline' : 'Live readings');
     for (const key of ['solar', 'grid', 'home', 'battery', 'charger'] as const) {
@@ -83,6 +91,12 @@ export class EnergyFlow {
     }
     this.nodes.head.hidden = this.nodes.map.hidden = !anyLive;
     this.renderTotals();
+  }
+  private renderShare(key: string, name: string, value: number) {
+    const share = this.shares[key], label = powerLabel(value, this.hass?.locale?.language);
+    share.hidden = value <= 10;
+    setText(share, label);
+    setAttr(share, 'aria-label', `${name} ${label}`);
   }
   private renderPath(key: string, value: number | undefined, show: boolean, direction = value) {
     const path = this.paths[key];
