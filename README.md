@@ -269,3 +269,9 @@ Flatwhite is free and made in my spare time. If it made your home a little nicer
 ## License
 
 MIT. Product names and trademarks belong to their owners. This project isn't affiliated with Apple, La Marzocco, Tesla, Dreame/Mova, Bosch, LG, Sonos or Home Assistant.
+# Interface language
+
+Flatwhite supports English and French. It follows the Home Assistant locale automatically, falling back to the document and browser language. Other languages use English.
+
+To override the language on one browser, run `window.flatwhiteSetLanguage('fr')` or `window.flatwhiteSetLanguage('en')` in the browser console. Use `window.flatwhiteSetLanguage('auto')` to restore automatic selection. The page reloads after changing this setting.
+
