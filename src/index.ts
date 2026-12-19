@@ -1,4 +1,4 @@
-import {installLanguageControl} from './i18n';
+import {installLanguageControl, onLanguageChange, t} from './i18n';
 import {FlatwhiteCoffeeCard} from './coffee';
 import {FlatwhiteHomeCard} from './home';
 import {FlatwhiteTeslaCard} from './tesla';
@@ -33,4 +33,13 @@ if(!registry.some((c:any)=>c.type==='flatwhite-weather-card'))registry.push({typ
 if(!registry.some((c:any)=>c.type==='flatwhite-home-card'))registry.push({type:'flatwhite-home-card',name:'Flatwhite Home',description:'A personal Home Assistant dashboard with rooms, lights, listening and coffee.',preview:false});
 
 // Optional manual language override: window.flatwhiteSetLanguage('fr'|'en'|'auto').
+const descriptions = registry.filter((c: any) => c.type?.startsWith('flatwhite-')).map((c: any) => ({ card: c, name: c.name, description: c.description }));
+const translateDescriptions = () => {
+  for (const { card, name, description } of descriptions) {
+    if (name) card.name = t(name);
+    if (description) card.description = t(description);
+  }
+};
+translateDescriptions();
+onLanguageChange(translateDescriptions);
 installLanguageControl();

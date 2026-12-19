@@ -1,8 +1,9 @@
+import { extraFrench, translatePattern } from './fr';
 /**
  * Lightweight UI localisation. Home Assistant's document language is preferred; browser language
  * is the fallback. A user override can be set with localStorage key `flatwhite-language` (fr/en/auto).
  */
-const FR: Record<string, string> = {
+export const FR: Record<string, string> = {
   'Unavailable':'Indisponible','Off':'Éteint','On':'Allumé','Home':'Accueil','Home Assistant':'Home Assistant',
   'Rooms':'Pièces','Room':'Pièce','Lights':'Éclairage','Listening':'Audio','Coffee':'Café','TV':'TV',
   'Dishwasher':'Lave-vaisselle','Tesla':'Tesla','Robot vacuum':'Robot aspirateur','Vacuum':'Aspirateur',
@@ -36,8 +37,19 @@ const FR: Record<string, string> = {
   'No readings for this day.':'Aucune mesure pour cette journée.','No readings for this period.':'Aucune mesure pour cette période.',
   'Drag to reorder':'Faire glisser pour réorganiser','Edit, or hold and drag to reorder':'Modifier, ou maintenir et faire glisser pour réorganiser',
   'Liquid Glass':'Liquid Glass','Appearance saves on this browser. Configure the power entity in the card editor.':'L’apparence est enregistrée dans ce navigateur. Configurez l’entité d’alimentation dans l’éditeur de carte.'
+  ,...extraFrench
 };
-let override: 'fr'|'en'|'auto' = 'auto';
+let homeAssistantLocale: string | undefined;
+const localeListeners = new Set<() => void>();
+export function onLanguageChange(listener: () => void) { localeListeners.add(listener); }
+export function setLocale(locale?: string) {
+  const before = language();
+  if (locale) homeAssistantLocale = locale;
+  if (before !== language()) {
+    refreshBindings();
+    for (const listener of localeListeners) listener();
+  }
+}
 function storedOverride(): 'fr'|'en'|'auto' {
   try { const v=localStorage.getItem('flatwhite-language'); if(v==='fr'||v==='en') return v; } catch {}
   return 'auto';
@@ -45,10 +57,59 @@ function storedOverride(): 'fr'|'en'|'auto' {
 export function language(): 'fr'|'en' {
   const o=storedOverride();
   if(o!=='auto') return o;
-  const lang=(document.documentElement.lang || navigator.language || 'en').toLowerCase();
+  const lang=(homeAssistantLocale || document.documentElement.lang || navigator.language || 'en').toLowerCase();
   return lang.startsWith('fr') ? 'fr' : 'en';
 }
-export function t(value: string): string { return language()==='fr' ? (FR[value] ?? value) : value; }
+export function uiLocale(locale?: string): string {
+  const override = storedOverride();
+  return override === 'auto' ? locale || homeAssistantLocale || document.documentElement.lang || navigator.language : override;
+}
+export function t(value: string): string {
+  if (language() !== 'fr') return value;
+  const translated = FR[value] ?? translatePattern(value);
+  if (translated !== undefined) return translated;
+  if (value.includes(' · ')) return value.split(' · ').map(part => t(part)).join(' · ');
+  return value;
+}
+
+// Static labels can be created before Home Assistant supplies its locale.
+type Binding = { node: WeakRef<Element>; source: string; attribute?: string; rendered: string };
+const bindings = new Set<Binding>();
+const byNode = new WeakMap<Element, Map<string, Binding>>();
+const cleanup = new FinalizationRegistry<Binding>(binding => bindings.delete(binding));
+export function bindTranslation(node: Element, source: string, attribute?: string) {
+  const rendered = t(source);
+  let entries = byNode.get(node);
+  if (!entries) { entries = new Map(); byNode.set(node, entries); }
+  const key = attribute ?? '';
+  let binding = entries.get(key);
+  if (!binding) {
+    binding = { node: new WeakRef(node), source, attribute, rendered };
+    entries.set(key, binding);
+    bindings.add(binding);
+    cleanup.register(node, binding);
+  } else {
+    binding.source = source;
+    binding.rendered = rendered;
+    bindings.add(binding);
+  }
+  if (attribute) {
+    if (node.getAttribute(attribute) !== rendered) node.setAttribute(attribute, rendered);
+  } else if (node.textContent !== rendered) node.textContent = rendered;
+  return rendered;
+}
+function refreshBindings() {
+  for (const binding of bindings) {
+    const node = binding.node.deref();
+    if (!node) { bindings.delete(binding); continue; }
+    const current = binding.attribute ? node.getAttribute(binding.attribute) : node.textContent;
+    if (current !== binding.rendered) { bindings.delete(binding); continue; }
+    binding.rendered = t(binding.source);
+    if (binding.attribute) node.setAttribute(binding.attribute, binding.rendered);
+    else if (node.childElementCount && node.firstChild?.nodeType === Node.TEXT_NODE) node.firstChild.nodeValue = binding.rendered;
+    else if (!node.childElementCount) node.textContent = binding.rendered;
+  }
+}
 export function installLanguageControl() {
   (window as any).flatwhiteSetLanguage = (lang: 'fr'|'en'|'auto') => {
     try { if(lang==='auto') localStorage.removeItem('flatwhite-language'); else localStorage.setItem('flatwhite-language',lang); } catch {}
