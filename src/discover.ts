@@ -9,12 +9,14 @@ import type {Hass} from './types';
 export interface Room {id:string;name:string;icon:string;}
 export interface Light {entity:string;name:string;room:string;icon?:string;door?:string;}
 export interface Media {entity:string;name:string;room:string;}
+export interface Monitor {entity:string;name:string;kind:'coffee'|'vacuum';room?:string;}
 type Card='tv'|'coffee'|'dishwasher'|'vacuum'|'tesla'|'printer'|'network'|'energy';
 export interface Discovered {
   weather?:string;coffee?:{entity:string};rooms?:Room[];lights?:Light[];media?:Media[];tv?:string;
   tesla?:{prefix:string;name?:string};vacuum?:string;printer?:{prefix:string;name?:string};dishwasher?:string;
   network?:{ping?:string;speedtest?:string;dns?:string;devices?:{prefix:string;name?:string;icon?:string}[]};
   energy?:{statistic:string;cost?:string;power?:string};
+  monitors?:Monitor[];
   placement?:Partial<Record<Card,string>>;
 }
 
@@ -75,12 +77,21 @@ function run(hass:Hass,exclude:Set<string>):Discovered{
   out.tv=media.find(m=>hass.states[m.entity]?.attributes.device_class==='tv')?.entity;
 
   // Appliances, each found by the entities its integration creates.
-  const coffee=ids.filter(id=>id.startsWith('switch.')&&platform(id)==='lamarzocco'&&visible(id)).sort((a,b)=>a.length-b.length)[0]||ids.find(id=>id.startsWith('switch.')&&/lmlm|coffee_machine|linea|micra/.test(id));
+  const isProfitec=(id:string)=>/profitec|pro[ _-]?600/i.test([id,friendly(id),device(id)?.name,device(id)?.name_by_user].join(' '));
+  const isRoomba=(id:string)=>platform(id)==='roomba'||/roomba/i.test([id,friendly(id),device(id)?.manufacturer,device(id)?.name].join(' '));
+  const coffee=ids.filter(id=>id.startsWith('switch.')&&platform(id)==='lamarzocco'&&visible(id)&&!isProfitec(id)).sort((a,b)=>a.length-b.length)[0]||ids.find(id=>id.startsWith('switch.')&&!isProfitec(id)&&/lmlm|coffee_machine|linea|micra/.test(id));
   if(coffee){out.coffee={entity:coffee};place('coffee',coffee);}
   const tesla=find('sensor','_battery_range',['tesla_fleet','teslemetry','tessie','tesla_custom']);
   if(tesla){const d=device(tesla);out.tesla={prefix:prefixOf(tesla,'sensor','_battery_range')!,name:d?.name_by_user||d?.name||d?.model||undefined};place('tesla',tesla);}
-  const vacuum=ids.find(id=>id.startsWith('vacuum.')&&visible(id));
+  const vacuum=ids.find(id=>id.startsWith('vacuum.')&&visible(id)&&!isRoomba(id));
   if(vacuum){out.vacuum=vacuum;place('vacuum',vacuum);}
+  const monitors:Monitor[]=[];
+  for(const id of ids){
+    if(!visible(id))continue;
+    const kind=id.startsWith('switch.')&&isProfitec(id)?'coffee':id.startsWith('vacuum.')&&isRoomba(id)?'vacuum':undefined;
+    if(kind)monitors.push({entity:id,name:friendly(id),kind,room:areaOf(id)});
+  }
+  if(monitors.length)out.monitors=monitors;
   const printer=find('sensor','_print_status',['bambu_lab']);
   if(printer){const d=device(printer);out.printer={prefix:prefixOf(printer,'sensor','_print_status')!,name:d?.name_by_user||undefined};place('printer',printer);}
   const isDish=(id:string)=>{const d=device(id);return /dish|geschirr|vaisselle|stoviglie|vaatwas|lavavajillas/i.test([id,friendly(id),d?.name,d?.name_by_user,d?.model].join(' '));};
@@ -100,7 +111,7 @@ function run(hass:Hass,exclude:Set<string>):Discovered{
   if(Object.keys(placement).length)out.placement=placement;
 
   // Rooms: the areas that have something to show, in Home Assistant's own order (floor by floor when floors are set up).
-  const used=new Set<string>([...lights.map(l=>l.room),...media.map(m=>m.room),...Object.values(placement) as string[]]);
+  const used=new Set<string>([...lights.map(l=>l.room),...media.map(m=>m.room),...monitors.flatMap(m=>m.room?[m.room]:[]),...Object.values(placement) as string[]]);
   const level=(a:any)=>{const f=a.floor_id&&floors[a.floor_id];return f?Number(f.level??0):0;};
   const rooms=Object.values(areas).filter((a:any)=>used.has(a.area_id)).sort((a:any,b:any)=>level(a)-level(b)).map((a:any)=>({id:a.area_id as string,name:String(a.name),icon:a.icon||pick(ROOM_ICONS,String(a.name),'mdi:texture-box')}));
   if(rooms.length)out.rooms=rooms;

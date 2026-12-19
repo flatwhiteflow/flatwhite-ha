@@ -1,4 +1,5 @@
 export const extraFrench: Record<string, string> = {
+  'Powered off': 'Hors tension', 'Returning': 'Retour à la base', 'Stopped': 'Arrêté',
   'Now': 'Maintenant', 'Current album artwork': 'Pochette de l’album en cours',
   'lights on': 'lumières allumées', 'Tap again to turn all off': 'Touchez à nouveau pour tout éteindre',
   'Tap rooms on the map to clean just those': 'Touchez les pièces sur la carte pour nettoyer uniquement celles-ci',
