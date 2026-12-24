@@ -1,7 +1,12 @@
-import {describe,expect,test} from 'bun:test';
-import {climateStatus,hvacMode,roomTemperature,stepTarget,tileMode} from '../src/climate';
-import {discover} from '../src/discover';
+import {afterAll,describe,expect,test} from 'bun:test';
+import {GlobalRegistrator} from '@happy-dom/global-registrator';
 import type {Entity,Hass} from '../src/types';
+
+// discover loads the card classes, which extend HTMLElement, so the DOM has to exist first.
+GlobalRegistrator.register({url:'http://localhost/'});
+afterAll(()=>GlobalRegistrator.unregister());
+const {climateStatus,hvacMode,roomTemperature,stepTarget,tileMode}=await import('../src/climate');
+const {discover}=await import('../src/discover');
 
 const ac=(state:string,attributes:Record<string,any>={}):Entity=>({entity_id:'climate.bedroom',state,attributes:{hvac_modes:['off','heat','cool','heat_cool'],min_temp:16,max_temp:30,target_temp_step:0.5,...attributes}});
 
