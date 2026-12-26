@@ -1,11 +1,11 @@
 # Builds flatwhite-home.js and attaches it to the release, which is the file HACS installs.
 # Either publish a release on GitHub (tag like v1.2.0), or push a tag and the release is made for you.
+# Both ways push the tag, so the tag is the only trigger: listening for the release as well would run this twice,
+# and the second run fails because npm refuses a version it is still processing.
 # The same bundle is then published to npm as flatwhite-ha, which also puts it on the jsDelivr CDN.
 name: Release
 
 on:
-  release:
-    types: [published]
   push:
     tags: ["v*"]
 
